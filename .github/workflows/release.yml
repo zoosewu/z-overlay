@@ -34,7 +34,7 @@ jobs:
       - run: cargo test --locked
       - run: cargo build --release --locked
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-windows
           path: target/release/z-overlay.exe
