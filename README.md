@@ -62,4 +62,6 @@ python tools/make-icons.py assets
 
 ## License
 
-The code is licensed under the [GNU AGPL-3.0](LICENSE). Its Rust dependencies are under their own licenses.
+Licensed under [AGPL-3.0](LICENSE). A commercial license is available for use outside the terms of the AGPL-3.0 (for example in closed-source products); please get in touch through [GitHub Issues](https://github.com/zoosewu/z-overlay/issues). The Rust dependencies are under their own licenses.
+
+Contributions are welcome under the terms in [CONTRIBUTING.md](CONTRIBUTING.md).
