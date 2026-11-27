@@ -15,6 +15,8 @@ use windows_sys::Win32::System::Registry::{
 use windows_sys::Win32::System::Threading::{
     CreateEventW, CreateMutexW, SetEvent, WaitForSingleObject,
 };
+use windows_sys::Win32::UI::Shell::ShellExecuteW;
+use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
 pub const MINIMIZED_ARG: &str = "--minimized";
 
@@ -74,6 +76,28 @@ pub fn user_registry_dword(subkey: &str, name: &str) -> Option<u32> {
         )
     };
     (status == ERROR_SUCCESS).then_some(value)
+}
+
+/// Opens a folder in Explorer or a web address in the browser.
+pub fn open(target: &str) -> Result<()> {
+    let target = wide(target);
+    let verb = wide("open");
+    let result = unsafe {
+        ShellExecuteW(
+            null_mut(),
+            verb.as_ptr(),
+            target.as_ptr(),
+            null(),
+            null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    // Values above 32 mean success.
+    if result as usize > 32 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error().into())
+    }
 }
 
 pub fn wide(value: &str) -> Vec<u16> {

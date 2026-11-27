@@ -1,0 +1,415 @@
+// The update banner's parts and the About page, as laid out by
+// https://github.com/zoosewu/zoo-release/blob/main/docs/UI.md.
+
+import { Button, CheckBox, ListView, Palette, ProgressIndicator } from "std-widgets.slint";
+
+// What the update the user asked for is doing.
+export enum UpdatePhase {
+    idle,
+    downloading,
+    ready,
+    failed,
+}
+
+// What the About page says about updates while nothing is being downloaded.
+export enum UpdateStatus {
+    unknown,
+    checking,
+    latest,
+    available,
+    check-failed,
+}
+
+export enum UpdateFailure {
+    other,
+    signature,
+    network,
+}
+
+export struct ProjectCard {
+    name: string,
+    tagline: string,
+    cover: image,
+}
+
+// The message of an update in progress, or the offer while idle.
+export component UpdateProgress inherits HorizontalLayout {
+    in property <UpdatePhase> phase;
+    in property <string> version;
+    in property <float> progress;
+    in property <string> reason;
+    spacing: 8px;
+
+    Text {
+        text: root.phase == UpdatePhase.downloading ? @tr("Downloading {}", "v" + root.version)
+            : root.phase == UpdatePhase.ready ? @tr("{} is ready. Restart to finish updating", "v" + root.version)
+            : root.phase == UpdatePhase.failed ? @tr("Update failed: {}", root.reason)
+            : @tr("Version {} is available", "v" + root.version);
+        color: root.phase == UpdatePhase.failed ? #e03030 : Palette.foreground;
+        vertical-alignment: center;
+        overflow: elide;
+        horizontal-stretch: 1;
+    }
+
+    if root.phase == UpdatePhase.downloading: VerticalLayout {
+        alignment: center;
+
+        ProgressIndicator {
+            width: 160px;
+            height: 6px;
+            progress: root.progress;
+        }
+    }
+
+    if root.phase == UpdatePhase.downloading: Text {
+        width: 40px;
+        text: round(root.progress * 100) + "%";
+        color: Palette.foreground;
+        vertical-alignment: center;
+        horizontal-alignment: right;
+    }
+}
+
+// The button that goes with each phase of an update in progress.
+export component UpdateActions inherits HorizontalLayout {
+    in property <UpdatePhase> phase;
+    callback cancel();
+    callback restart();
+    callback manual();
+
+    if root.phase == UpdatePhase.downloading: Button {
+        text: @tr("Cancel");
+        clicked => {
+            root.cancel();
+        }
+    }
+
+    if root.phase == UpdatePhase.ready: Button {
+        text: @tr("Restart now");
+        primary: true;
+        clicked => {
+            root.restart();
+        }
+    }
+
+    if root.phase == UpdatePhase.failed: Button {
+        text: @tr("Download manually");
+        clicked => {
+            root.manual();
+        }
+    }
+}
+
+component Link inherits Text {
+    in property <string> link;
+    callback open(link: string);
+    color: Palette.accent-background;
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.open(root.link);
+        }
+    }
+}
+
+component Card inherits Rectangle {
+    in property <ProjectCard> project;
+    callback clicked();
+    border-color: Palette.border;
+    border-width: 1px;
+    border-radius: 6px;
+    background: touch.has-hover ? Palette.alternate-background : transparent;
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    HorizontalLayout {
+        padding: 8px;
+        spacing: 10px;
+
+        Rectangle {
+            width: 128px;
+            height: 80px;
+            border-radius: 4px;
+            clip: true;
+            background: Palette.alternate-background;
+
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.project.cover;
+                image-fit: cover;
+            }
+        }
+
+        VerticalLayout {
+            spacing: 4px;
+            alignment: start;
+
+            Text {
+                text: root.project.name;
+                color: Palette.foreground;
+                font-weight: 600;
+                overflow: elide;
+            }
+
+            Text {
+                text: root.project.tagline;
+                color: Palette.foreground;
+                opacity: 0.75;
+                wrap: word-wrap;
+                overflow: elide;
+                vertical-stretch: 1;
+            }
+        }
+    }
+}
+
+export component About inherits VerticalLayout {
+    in property <string> version;
+    in property <string> update-version;
+    in property <UpdatePhase> phase;
+    in property <float> progress;
+    in property <string> reason;
+    in property <UpdateStatus> status;
+    in property <string> last-checked;
+    in-out property <bool> auto-check;
+    in property <[ProjectCard]> projects;
+    callback check();
+    callback notes();
+    callback install();
+    callback cancel();
+    callback restart();
+    callback manual();
+    callback auto-check-toggled(enabled: bool);
+    callback open-link(link: string);
+    callback project-clicked(index: int);
+    padding: 12px;
+    spacing: 12px;
+
+    HorizontalLayout {
+        spacing: 8px;
+        vertical-stretch: 0;
+
+        Text {
+            text: "z-overlay";
+            color: Palette.foreground;
+            font-size: 20px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: "v" + root.version;
+            color: Palette.foreground;
+            opacity: 0.75;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+
+        Button {
+            text: @tr("Check for updates");
+            enabled: root.status != UpdateStatus.checking && root.phase == UpdatePhase.idle;
+            clicked => {
+                root.check();
+            }
+        }
+    }
+
+    Text {
+        text: @tr("Shows text and image overlays on the application in front.");
+        color: Palette.foreground;
+        vertical-stretch: 0;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        min-height: 32px;
+        vertical-stretch: 0;
+
+        if root.phase != UpdatePhase.idle: UpdateProgress {
+            phase: root.phase;
+            version: root.update-version;
+            progress: root.progress;
+            reason: root.reason;
+            horizontal-stretch: 0;
+        }
+
+        if root.phase != UpdatePhase.idle: UpdateActions {
+            phase: root.phase;
+            cancel => {
+                root.cancel();
+            }
+            restart => {
+                root.restart();
+            }
+            manual => {
+                root.manual();
+            }
+        }
+
+        if root.phase == UpdatePhase.idle && root.status == UpdateStatus.checking: Text {
+            text: @tr("Checking…");
+            color: Palette.foreground;
+            vertical-alignment: center;
+        }
+
+        if root.phase == UpdatePhase.idle && root.status == UpdateStatus.latest: Text {
+            text: @tr("You're up to date");
+            color: Palette.foreground;
+            vertical-alignment: center;
+        }
+
+        if root.phase == UpdatePhase.idle && root.status == UpdateStatus.latest: Text {
+            text: root.last-checked;
+            color: Palette.foreground;
+            opacity: 0.6;
+            vertical-alignment: center;
+        }
+
+        if root.phase == UpdatePhase.idle && root.status == UpdateStatus.available: Text {
+            text: @tr("Version {} is available", "v" + root.update-version);
+            color: Palette.foreground;
+            vertical-alignment: center;
+        }
+
+        if root.phase == UpdatePhase.idle && root.status == UpdateStatus.available: Button {
+            text: @tr("Release notes");
+            clicked => {
+                root.notes();
+            }
+        }
+
+        if root.phase == UpdatePhase.idle && root.status == UpdateStatus.available: Button {
+            text: @tr("Update");
+            primary: true;
+            clicked => {
+                root.install();
+            }
+        }
+
+        if root.phase == UpdatePhase.idle && root.status == UpdateStatus.check-failed: Text {
+            text: @tr("Couldn't check for updates");
+            color: #e03030;
+            vertical-alignment: center;
+        }
+
+        if root.phase == UpdatePhase.idle && root.status == UpdateStatus.check-failed: Button {
+            text: @tr("Retry");
+            clicked => {
+                root.check();
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+    }
+
+    CheckBox {
+        text: @tr("Check for updates automatically");
+        checked <=> root.auto-check;
+        toggled => {
+            root.auto-check-toggled(self.checked);
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        vertical-stretch: 0;
+
+        Link {
+            text: @tr("Release notes");
+            link: "releases";
+            open(link) => {
+                root.open-link(link);
+            }
+        }
+
+        Text {
+            text: "·";
+            color: Palette.foreground;
+        }
+
+        Link {
+            text: @tr("Source code");
+            link: "source";
+            open(link) => {
+                root.open-link(link);
+            }
+        }
+
+        Text {
+            text: "·";
+            color: Palette.foreground;
+        }
+
+        Link {
+            text: @tr("Report a problem");
+            link: "issues";
+            open(link) => {
+                root.open-link(link);
+            }
+        }
+
+        Text {
+            text: "·";
+            color: Palette.foreground;
+        }
+
+        Link {
+            text: @tr("License: {}", "AGPL-3.0");
+            link: "license";
+            open(link) => {
+                root.open-link(link);
+            }
+        }
+    }
+
+    if root.projects.length > 0: Rectangle {
+        height: 1px;
+        background: Palette.border;
+    }
+
+    if root.projects.length > 0: Text {
+        text: @tr("More by the author");
+        color: Palette.foreground;
+        font-weight: 600;
+    }
+
+    if root.projects.length > 0: ListView {
+        vertical-stretch: 1;
+
+        // Two cards a row.
+        for row in ceil(root.projects.length / 2): HorizontalLayout {
+            spacing: 8px;
+            padding-bottom: 8px;
+
+            Card {
+                width: (parent.width - 8px) / 2;
+                project: root.projects[row * 2];
+                clicked => {
+                    root.project-clicked(row * 2);
+                }
+            }
+
+            if row * 2 + 1 < root.projects.length: Card {
+                width: (parent.width - 8px) / 2;
+                project: root.projects[row * 2 + 1];
+                clicked => {
+                    root.project-clicked(row * 2 + 1);
+                }
+            }
+        }
+    }
+
+    if root.projects.length == 0: Rectangle {
+        vertical-stretch: 1;
+    }
+}

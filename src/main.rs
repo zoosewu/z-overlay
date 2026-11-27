@@ -39,9 +39,6 @@ fn run() -> Result<()> {
         }
         return Ok(());
     };
-    if updated {
-        updater::clean_up_after_update();
-    }
     app::run(start_minimized, show_event)
 }
 

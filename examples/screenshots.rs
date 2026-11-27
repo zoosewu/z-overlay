@@ -11,7 +11,9 @@ use slint::{
 use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
+use z_overlay::net::{self, Fetched};
 use z_overlay::placement::{Rect, place};
+use z_overlay::projects::{PROJECTS_URL, parse_projects};
 use z_overlay::render::Renderer;
 use z_overlay::settings::{Align, Color, Content, Overlay, TextStyle};
 
@@ -167,6 +169,14 @@ fn main() {
             &capture(ui.window(), SIZE),
             &format!("04-settings.{suffix}.png"),
         );
+        // About is only worth showing with the author's other projects.
+        if about(&ui, words) {
+            ui.set_tab(2);
+            save(
+                &capture(ui.window(), SIZE),
+                &format!("05-about.{suffix}.png"),
+            );
+        }
     }
 }
 
@@ -258,6 +268,53 @@ fn main_window(words: &Words, renderer: &Renderer) -> MainWindow {
         .collect();
     editor.set_overlays(ModelRc::new(VecModel::from(previews)));
     ui
+}
+
+/// The About page, with the author's other projects as the API lists them now.
+fn about(ui: &MainWindow, words: &Words) -> bool {
+    ui.set_update_status(UpdateStatus::Latest);
+    ui.set_last_check_day(0);
+    ui.set_last_check_time("14:31".into());
+    let locale = if words.language == "en" {
+        "en"
+    } else {
+        "zh-TW"
+    };
+    let Ok(Fetched::Body(json)) = net::get(PROJECTS_URL, 1 << 20) else {
+        eprintln!("could not load the project list; leaving About out");
+        return false;
+    };
+    let projects = parse_projects(&String::from_utf8_lossy(&json), locale).unwrap();
+    let cards: Vec<ProjectCard> = projects
+        .into_iter()
+        .map(|project| {
+            let cover = project
+                .cover
+                .as_deref()
+                .and_then(|url| match net::get(url, 8 << 20) {
+                    Ok(Fetched::Body(bytes)) => image::load_from_memory(&bytes).ok(),
+                    _ => None,
+                })
+                .map(|cover| {
+                    let cover = cover
+                        .resize_to_fill(256, 160, image::imageops::FilterType::Triangle)
+                        .to_rgba8();
+                    Image::from_rgba8(SharedPixelBuffer::clone_from_slice(
+                        cover.as_raw(),
+                        cover.width(),
+                        cover.height(),
+                    ))
+                })
+                .unwrap_or_default();
+            ProjectCard {
+                name: project.name.into(),
+                tagline: project.tagline.into(),
+                cover,
+            }
+        })
+        .collect();
+    ui.set_other_projects(ModelRc::new(VecModel::from(cards)));
+    true
 }
 
 /// The details of the cooldowns overlay.

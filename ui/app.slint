@@ -11,9 +11,11 @@ import {
 import { Tray } from "tray.slint";
 import { Editor, OverlayEditor, OverlayRow, TreeRow } from "editor.slint";
 import { Inspector, InspectorWindow } from "inspector.slint";
+import { About, ProjectCard, UpdateActions, UpdateFailure, UpdatePhase, UpdateProgress, UpdateStatus } from "about.slint";
 
 // Palette is exported so tools/screenshots can pick the colour scheme.
 export { Tray, Editor, OverlayRow, TreeRow, Inspector, InspectorWindow, Palette }
+export { ProjectCard, UpdateFailure, UpdatePhase, UpdateStatus }
 
 export enum PromptKind {
     closed,
@@ -30,13 +32,6 @@ export enum PromptKind {
     confirm-remove,
 }
 
-export enum UpdateState {
-    none,
-    available,
-    downloading,
-    failed,
-}
-
 export struct ManagedEntry {
     label: string,
     overlays: int,
@@ -44,6 +39,13 @@ export struct ManagedEntry {
 }
 
 export component MainWindow inherits Window {
+    // Loads the author's other projects the first time About is shown.
+    changed tab => {
+        if self.tab == 2 {
+            self.about-opened();
+        }
+    }
+
     title: "z-overlay";
     icon: @image-url("../assets/z-overlay.png");
     preferred-width: 1180px;
@@ -62,11 +64,23 @@ export component MainWindow inherits Window {
     in property <[string]> number-hotkeys;
     in property <int> recording-number: -1;
     in property <string> version;
+    // The newest version found, without the leading v.
     in property <string> update-version;
-    in-out property <UpdateState> update-state;
+    // Whether the banner offers update-version.
+    in property <bool> update-banner;
+    in property <UpdatePhase> update-phase;
+    in property <float> update-progress;
+    in property <UpdateFailure> update-failure;
     in property <string> update-error;
+    in property <UpdateStatus> update-status;
+    // When updates were last checked: day 0 today, 1 yesterday, 2 on date.
+    in property <int> last-check-day;
+    in property <string> last-check-date;
+    in property <string> last-check-time;
+    in-out property <bool> auto-check: true;
+    in property <[ProjectCard]> other-projects;
 
-    // The open tab: 0 applications, 1 settings.
+    // The open tab: 0 applications, 1 settings, 2 about.
     in-out property <int> tab;
     in-out property <bool> overlay-editor-open;
 
@@ -95,23 +109,44 @@ export component MainWindow inherits Window {
     callback open-settings-folder();
     callback record-number(number: int);
     callback clear-number(number: int);
-    callback update-clicked();
+    callback update-notes();
+    callback update-skip();
+    callback update-install();
+    callback update-later();
+    callback update-cancel();
+    callback update-restart();
+    callback update-manual();
+    callback check-updates();
+    callback auto-check-toggled(enabled: bool);
+    callback about-opened();
+    callback open-link(link: string);
+    callback project-clicked(index: int);
 
     pure function summary(entry: ManagedEntry) -> string {
         return @tr("{n} overlay" | "{n} overlays" % entry.overlays) + " · " + @tr("{n} group" | "{n} groups" % entry.groups);
     }
 
-    pure function update-message() -> string {
-        if root.update-state == UpdateState.available {
-            return @tr("z-overlay {} is available", root.update-version);
+    pure function update-reason() -> string {
+        if root.update-failure == UpdateFailure.signature {
+            return @tr("the signature didn't match");
         }
-        if root.update-state == UpdateState.downloading {
-            return @tr("Downloading z-overlay {}…", root.update-version);
+        if root.update-failure == UpdateFailure.network {
+            return @tr("couldn't connect");
         }
-        if root.update-state == UpdateState.failed {
-            return @tr("Could not update: {}", root.update-error);
+        return root.update-error;
+    }
+
+    pure function last-checked() -> string {
+        if root.last-check-time == "" {
+            return "";
         }
-        return "z-overlay " + root.version;
+        if root.last-check-day == 0 {
+            return @tr("Last checked: {}", @tr("today {}", root.last-check-time));
+        }
+        if root.last-check-day == 1 {
+            return @tr("Last checked: {}", @tr("yesterday {}", root.last-check-time));
+        }
+        return @tr("Last checked: {}", root.last-check-date + " " + root.last-check-time);
     }
 
     pure function prompt-message(kind: PromptKind, detail: string) -> string {
@@ -168,6 +203,70 @@ export component MainWindow inherits Window {
     VerticalLayout {
         padding: 12px;
         spacing: 8px;
+
+        if root.update-banner || root.update-phase != UpdatePhase.idle: Rectangle {
+            background: Palette.alternate-background;
+            border-color: Palette.accent-background;
+            border-width: 1px;
+            border-radius: 4px;
+            height: banner-layout.preferred-height;
+
+            banner-layout := HorizontalLayout {
+                padding: 8px;
+                padding-left: 12px;
+                spacing: 8px;
+
+                UpdateProgress {
+                    phase: root.update-phase;
+                    version: root.update-version;
+                    progress: root.update-progress;
+                    reason: root.update-reason();
+                    horizontal-stretch: 1;
+                }
+
+                if root.update-phase == UpdatePhase.idle: Button {
+                    text: @tr("Release notes");
+                    clicked => {
+                        root.update-notes();
+                    }
+                }
+
+                if root.update-phase == UpdatePhase.idle: Button {
+                    text: @tr("Skip this version");
+                    clicked => {
+                        root.update-skip();
+                    }
+                }
+
+                if root.update-phase == UpdatePhase.idle: Button {
+                    text: @tr("Update");
+                    primary: true;
+                    clicked => {
+                        root.update-install();
+                    }
+                }
+
+                if root.update-phase != UpdatePhase.idle: UpdateActions {
+                    phase: root.update-phase;
+                    cancel => {
+                        root.update-cancel();
+                    }
+                    restart => {
+                        root.update-restart();
+                    }
+                    manual => {
+                        root.update-manual();
+                    }
+                }
+
+                if root.update-phase == UpdatePhase.idle || root.update-phase == UpdatePhase.failed: Button {
+                    text: @tr("Later");
+                    clicked => {
+                        root.update-later();
+                    }
+                }
+            }
+        }
 
         TabWidget {
             current-index <=> root.tab;
@@ -296,8 +395,7 @@ export component MainWindow inherits Window {
             }
 
             Tab {
-                // The dot points at the update offered on this tab.
-                title: root.update-state == UpdateState.none ? @tr("Settings") : @tr("Settings") + " •";
+                title: @tr("Settings");
 
                 VerticalLayout {
                     padding: 12px;
@@ -413,26 +511,48 @@ export component MainWindow inherits Window {
                             }
                         }
                     }
+                }
+            }
 
-                    HorizontalLayout {
-                        spacing: 8px;
-                        alignment: end;
+            Tab {
+                title: @tr("About");
 
-                        Text {
-                            text: root.update-message();
-                            color: root.update-state == UpdateState.failed ? #e03030 : Palette.foreground;
-                            opacity: root.update-state == UpdateState.none ? 0.6 : 1;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-
-                        if root.update-state == UpdateState.available || root.update-state == UpdateState.failed: Button {
-                            text: root.update-state == UpdateState.failed ? @tr("Retry") : @tr("Update and restart");
-                            primary: root.update-state == UpdateState.available;
-                            clicked => {
-                                root.update-clicked();
-                            }
-                        }
+                About {
+                    version: root.version;
+                    update-version: root.update-version;
+                    phase: root.update-phase;
+                    progress: root.update-progress;
+                    reason: root.update-reason();
+                    status: root.update-status;
+                    last-checked: root.last-checked();
+                    auto-check <=> root.auto-check;
+                    projects: root.other-projects;
+                    check => {
+                        root.check-updates();
+                    }
+                    notes => {
+                        root.update-notes();
+                    }
+                    install => {
+                        root.update-install();
+                    }
+                    cancel => {
+                        root.update-cancel();
+                    }
+                    restart => {
+                        root.update-restart();
+                    }
+                    manual => {
+                        root.update-manual();
+                    }
+                    auto-check-toggled(enabled) => {
+                        root.auto-check-toggled(enabled);
+                    }
+                    open-link(link) => {
+                        root.open-link(link);
+                    }
+                    project-clicked(index) => {
+                        root.project-clicked(index);
                     }
                 }
             }

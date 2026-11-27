@@ -1,6 +1,8 @@
 pub mod groups;
 pub mod hierarchy;
+pub mod net;
 pub mod placement;
+pub mod projects;
 pub mod render;
 pub mod settings;
 pub mod system;

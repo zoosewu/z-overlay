@@ -30,7 +30,7 @@ Download `z-overlay.exe` from the [latest release](https://github.com/zoosewu/z-
 
 Settings are saved immediately to `settings.json` beside `z-overlay.exe`, and added images are copied into the `images` folder beside it, so the folder can be moved or copied as a whole. The folder must be writable. Moving it while **Start with Windows** is on is fine: the startup entry is updated the next time z-overlay starts.
 
-z-overlay checks GitHub for a newer release shortly after it starts and every six hours. When one is out, a dot appears on the **Settings** tab and the bottom right of that tab offers **Update and restart**, which downloads the new `z-overlay.exe`, verifies its SHA-256 checksum, replaces the running copy and starts it again. Settings and images are kept. Nothing pops up, and a failed check is simply retried later.
+z-overlay looks for a newer release a minute after it starts and then once a day. A new minor or major version is offered in a banner at the top of the window: **Release notes**, **Skip this version** (no banner again until the next minor version), **Update** or **Later**. A patch version is only shown on the **About** tab, which also has **Check for updates**, **Check for updates automatically**, and links to the release notes, the source code and the issue tracker. **Update** downloads the new `z-overlay.exe` with its progress, verifies its signature and SHA-256 checksum, and swaps it in when you select **Restart now** or quit. Settings and images are kept. Nothing pops up, and a failed automatic check is simply retried later. A check reads one file from GitHub and sends no data about you.
 
 The tray icon remains visible while z-overlay is running. Minimize or close the window to hide it; left-click the tray icon to restore it, or right-click and choose **Exit** to quit. Only one instance can run at a time; launching it again restores the existing window.
 
@@ -45,7 +45,7 @@ The executable is written to `target\release\z-overlay.exe`.
 Interface strings are marked with `@tr` in `ui/*.slint`. Traditional Chinese translations live in `lang/zh-TW/LC_MESSAGES/z-overlay.po` and are bundled into the executable. To list the strings, run:
 
 ```powershell
-slint-tr-extractor --no-default-translation-context -o z-overlay.pot ui/app.slint ui/editor.slint ui/tray.slint
+slint-tr-extractor --no-default-translation-context -o z-overlay.pot ui/app.slint ui/about.slint ui/editor.slint ui/inspector.slint ui/tray.slint
 ```
 
 The screenshots in `docs/screenshots/` are drawn off screen from demo data:

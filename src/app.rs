@@ -13,9 +13,8 @@ use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::Threading::INFINITE;
-use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GetSystemMetrics, SM_CXSMICON, SW_SHOWNORMAL, SetForegroundWindow,
+    FindWindowW, GetSystemMetrics, SM_CXSMICON, SetForegroundWindow,
 };
 use z_overlay::Result;
 use z_overlay::groups::{GroupToggles, HotkeyPresses};
@@ -24,7 +23,7 @@ use z_overlay::settings::{
     GROUP_NUMBERS, Language, ManagedApplication, SETTINGS_FILE_NAME, Settings, portable_dir,
 };
 use z_overlay::system::{
-    NamedEvent, set_user_registry_string, startup_command, user_registry_dword, wide,
+    NamedEvent, open, set_user_registry_string, startup_command, user_registry_dword, wide,
 };
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -56,6 +55,7 @@ pub struct State {
     pending_edit: Option<ManagedApplication>,
     pub pending_remove: Option<Removal>,
     pub editor: EditorState,
+    pub updater: updater::Updater,
 }
 
 impl State {
@@ -115,6 +115,7 @@ pub fn run(start_minimized: bool, show_event: NamedEvent) -> Result<()> {
         pending_edit: None,
         pending_remove: None,
         editor: EditorState::default(),
+        updater: updater::Updater::default(),
     }));
     apply_language(state.borrow().settings.language);
     sync_settings(&ui, &state.borrow());
@@ -123,7 +124,7 @@ pub fn run(start_minimized: bool, show_event: NamedEvent) -> Result<()> {
     }
     connect(&ui, &state);
     editor::connect(&ui, &state);
-    updater::start(&ui);
+    updater::connect(&ui, &state);
 
     let tick_timer = Timer::default();
     tick_timer.start(TimerMode::Repeated, TICK_INTERVAL, {
@@ -139,6 +140,7 @@ pub fn run(start_minimized: bool, show_event: NamedEvent) -> Result<()> {
     }
     slint::run_event_loop_until_quit()?;
     state.borrow_mut().host.reset();
+    updater::finish(&state.borrow());
     Ok(())
 }
 
@@ -186,6 +188,7 @@ fn tick(ui: &slint::Weak<MainWindow>, state: &Shared) {
         return;
     };
     let state = &mut *state;
+    updater::poll(&ui, state);
     poll_recording(&ui, state);
     if state.files_checked.elapsed() >= FILE_CHECK_INTERVAL {
         state.files_checked = Instant::now();
@@ -520,25 +523,9 @@ fn apply_language(language: Language) {
 }
 
 fn open_settings_folder(ui: &MainWindow, state: &Shared) {
-    let folder = wide(&state.borrow().base_dir.to_string_lossy());
-    let verb = wide("open");
-    let result = unsafe {
-        ShellExecuteW(
-            std::ptr::null_mut(),
-            verb.as_ptr(),
-            folder.as_ptr(),
-            null(),
-            null(),
-            SW_SHOWNORMAL,
-        )
-    };
-    // Values above 32 mean success.
-    if result as usize <= 32 {
-        show_prompt(
-            ui,
-            PromptKind::OpenFailed,
-            &std::io::Error::last_os_error().to_string(),
-        );
+    let folder = state.borrow().base_dir.to_string_lossy().into_owned();
+    if let Err(error) = open(&folder) {
+        show_prompt(ui, PromptKind::OpenFailed, &error.to_string());
     }
 }
 

@@ -2,6 +2,7 @@ use crate::Result;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::path::{Path, PathBuf};
+use zoo_update::UpdateState;
 
 pub const SETTINGS_FILE_NAME: &str = "settings.json";
 pub const IMAGES_DIR_NAME: &str = "images";
@@ -22,6 +23,9 @@ pub struct Settings {
     /// The hotkey of each group number, 1 first; shared by every application.
     #[serde(default = "default_hotkeys")]
     pub hotkeys: Vec<Option<Hotkey>>,
+    /// When updates were last checked, what was found, and what was skipped.
+    #[serde(default)]
+    pub update: UpdateState,
 }
 
 impl Default for Settings {
@@ -32,6 +36,7 @@ impl Default for Settings {
             start_minimized: false,
             language: Language::default(),
             hotkeys: default_hotkeys(),
+            update: UpdateState::default(),
         }
     }
 }
@@ -614,6 +619,12 @@ mod tests {
                     key: 0x70,
                 }),
             ],
+            update: UpdateState {
+                last_check: Some(1_800_000_000),
+                latest: Some("0.3.0".into()),
+                skipped: Some("0.3".into()),
+                auto_check: false,
+            },
         };
 
         let dir = temp_dir("round-trip");

@@ -237,20 +237,8 @@ msgstr "顯示"
 msgid "Exit"
 msgstr "結束"
 
-msgid "z-overlay {} is available"
-msgstr "z-overlay {} 已推出"
-
-msgid "Downloading z-overlay {}…"
-msgstr "正在下載 z-overlay {}…"
-
-msgid "Could not update: {}"
-msgstr "無法更新：{}"
-
 msgid "Retry"
 msgstr "重試"
-
-msgid "Update and restart"
-msgstr "更新並重新啟動"
 
 msgid "Drag to move · Right-click for details · Esc to finish"
 msgstr "拖曳移動 · 右鍵查看參數 · Esc 結束"
@@ -290,3 +278,81 @@ msgstr "請先啟動 {}，再到畫面上編輯它的 overlay。"
 
 msgid "Image point"
 msgstr "圖片定位點"
+
+msgid "About"
+msgstr "關於"
+
+msgid "Version {} is available"
+msgstr "有新版本 {}"
+
+msgid "Release notes"
+msgstr "版本說明"
+
+msgid "Skip this version"
+msgstr "略過此版本"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "Later"
+msgstr "稍後"
+
+msgid "Downloading {}"
+msgstr "正在下載 {}"
+
+msgid "{} is ready. Restart to finish updating"
+msgstr "{} 已下載，重新啟動後完成更新"
+
+msgid "Restart now"
+msgstr "立即重新啟動"
+
+msgid "Update failed: {}"
+msgstr "更新失敗：{}"
+
+msgid "Download manually"
+msgstr "手動下載"
+
+msgid "the signature didn't match"
+msgstr "簽章驗證失敗"
+
+msgid "couldn't connect"
+msgstr "無法連線"
+
+msgid "Check for updates"
+msgstr "檢查更新"
+
+msgid "Checking…"
+msgstr "檢查中…"
+
+msgid "You're up to date"
+msgstr "已是最新版"
+
+msgid "Last checked: {}"
+msgstr "上次檢查：{}"
+
+msgid "today {}"
+msgstr "今天 {}"
+
+msgid "yesterday {}"
+msgstr "昨天 {}"
+
+msgid "Couldn't check for updates"
+msgstr "無法檢查更新"
+
+msgid "Check for updates automatically"
+msgstr "自動檢查更新"
+
+msgid "Source code"
+msgstr "原始碼"
+
+msgid "Report a problem"
+msgstr "回報問題"
+
+msgid "License: {}"
+msgstr "授權 {}"
+
+msgid "More by the author"
+msgstr "作者的其他專案"
+
+msgid "Shows text and image overlays on the application in front."
+msgstr "在前景的應用程式上顯示文字與圖片 overlay。"
