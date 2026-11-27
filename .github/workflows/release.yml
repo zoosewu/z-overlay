@@ -8,7 +8,7 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -23,7 +23,8 @@ jobs:
         shell: bash
         run: |
           version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+          # A pre-release tag (v0.1.2-test.1) is checked against its base version
+          if [ "v$version" != "${GITHUB_REF_NAME%%-*}" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"
             exit 1
           fi
@@ -33,12 +34,19 @@ jobs:
       - run: cargo test --locked
       - run: cargo build --release --locked
 
-      - name: Create the GitHub release
-        shell: bash
-        working-directory: target/release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          sha256sum z-overlay.exe > z-overlay.exe.sha256
-          gh release create "$GITHUB_REF_NAME" z-overlay.exe z-overlay.exe.sha256 \
-            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: target/release/z-overlay.exe
+          if-no-files-found: error
+
+  # Checksums, signature, latest.json, release notes and the release itself:
+  # https://github.com/zoosewu/zoo-release/blob/main/docs/RELEASE.md
+  release:
+    needs: build
+    uses: zoosewu/zoo-release/.github/workflows/release.yml@v1
+    with:
+      platforms: '{"windows-x86_64": "z-overlay.exe"}'
+      notes-language: en
+      publish: false
+    secrets: inherit
