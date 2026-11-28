@@ -48,5 +48,4 @@ jobs:
       name: z-overlay
       platforms: '{"windows-x86_64": "z-overlay.exe"}'
       notes-language: en
-      publish: false
     secrets: inherit
