@@ -11,7 +11,7 @@ import {
 import { Tray } from "tray.slint";
 import { Editor, OverlayEditor, OverlayRow, TreeRow } from "editor.slint";
 import { Inspector, InspectorWindow } from "inspector.slint";
-import { About, ProjectCard, UpdateActions, UpdateFailure, UpdatePhase, UpdateProgress, UpdateStatus } from "about.slint";
+import { About, LaterButton, ProjectCard, UpdateActions, UpdateFailure, UpdatePhase, UpdateProgress, UpdateStatus } from "about.slint";
 
 // Palette is exported so tools/screenshots can pick the colour scheme.
 export { Tray, Editor, OverlayRow, TreeRow, Inspector, InspectorWindow, Palette }
@@ -206,7 +206,7 @@ export component MainWindow inherits Window {
 
         if root.update-banner || root.update-phase != UpdatePhase.idle: Rectangle {
             background: Palette.alternate-background;
-            border-color: Palette.accent-background;
+            border-color: root.update-phase == UpdatePhase.failed ? #e03030 : Palette.accent-background;
             border-width: 1px;
             border-radius: 4px;
             height: banner-layout.preferred-height;
@@ -259,8 +259,7 @@ export component MainWindow inherits Window {
                     }
                 }
 
-                if root.update-phase == UpdatePhase.idle || root.update-phase == UpdatePhase.failed: Button {
-                    text: @tr("Later");
+                if root.update-phase == UpdatePhase.idle || root.update-phase == UpdatePhase.failed: LaterButton {
                     clicked => {
                         root.update-later();
                     }

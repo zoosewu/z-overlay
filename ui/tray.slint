@@ -4,13 +4,21 @@ export component Tray inherits SystemTrayIcon {
     // asks for. Both are decided in Rust and pushed in here.
     in property <bool> light-taskbar;
     in property <bool> small-icon;
+    // The version offered as an update, or empty. It adds a dot to the icon
+    // and a first menu item that opens About.
+    in property <string> update-version;
 
-    icon: root.light-taskbar
-        ? (root.small-icon ? @image-url("../assets/tray-light-16.png") : @image-url("../assets/tray-light-32.png"))
-        : (root.small-icon ? @image-url("../assets/tray-dark-16.png") : @image-url("../assets/tray-dark-32.png"));
+    icon: root.update-version != ""
+        ? (root.light-taskbar
+            ? (root.small-icon ? @image-url("../assets/tray-light-16-update.png") : @image-url("../assets/tray-light-32-update.png"))
+            : (root.small-icon ? @image-url("../assets/tray-dark-16-update.png") : @image-url("../assets/tray-dark-32-update.png")))
+        : (root.light-taskbar
+            ? (root.small-icon ? @image-url("../assets/tray-light-16.png") : @image-url("../assets/tray-light-32.png"))
+            : (root.small-icon ? @image-url("../assets/tray-dark-16.png") : @image-url("../assets/tray-dark-32.png")));
     tooltip: "z-overlay";
 
     callback show-window();
+    callback show-about();
     callback exit();
 
     clicked => {
@@ -18,6 +26,15 @@ export component Tray inherits SystemTrayIcon {
     }
 
     Menu {
+        if root.update-version != "": MenuItem {
+            title: @tr("Version {} is available", "v" + root.update-version);
+            activated => {
+                root.show-about();
+            }
+        }
+
+        if root.update-version != "": MenuSeparator { }
+
         MenuItem {
             title: @tr("Show");
             activated => {

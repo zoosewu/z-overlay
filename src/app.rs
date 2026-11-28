@@ -33,6 +33,8 @@ const TICK_INTERVAL: Duration = Duration::from_millis(16);
 const FILE_CHECK_INTERVAL: Duration = Duration::from_secs(1);
 const TRAY_RETRY_INTERVAL: Duration = Duration::from_secs(1);
 const TRAY_THEME_INTERVAL: Duration = Duration::from_secs(3);
+/// The index of the About tab in the main window.
+const ABOUT_TAB: i32 = 2;
 const PERSONALIZE_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 
 pub struct State {
@@ -651,6 +653,7 @@ impl TrayKeeper {
         });
         let weak_keeper = Rc::downgrade(&keeper);
         let ui = ui.as_weak();
+        let weak_ui = ui.clone();
         keeper
             .retry
             .start(TimerMode::Repeated, TRAY_RETRY_INTERVAL, move || {
@@ -665,7 +668,8 @@ impl TrayKeeper {
                 }
             });
 
-        // The user can switch the taskbar between light and dark at any time.
+        // The user can switch the taskbar between light and dark at any time,
+        // and an update can be found or dismissed.
         let weak_keeper = Rc::downgrade(&keeper);
         keeper
             .theme
@@ -678,6 +682,9 @@ impl TrayKeeper {
                     if tray.get_light_taskbar() != light {
                         tray.set_light_taskbar(light);
                     }
+                    if let Some(ui) = weak_ui.upgrade() {
+                        sync_tray_update(&ui, tray);
+                    }
                 }
             });
         keeper
@@ -688,9 +695,19 @@ fn create_tray(ui: &slint::Weak<MainWindow>) -> Result<Tray> {
     let tray = Tray::new()?;
     tray.set_light_taskbar(light_taskbar());
     tray.set_small_icon(unsafe { GetSystemMetrics(SM_CXSMICON) } <= 16);
-    let ui = ui.clone();
+    if let Some(ui) = ui.upgrade() {
+        sync_tray_update(&ui, &tray);
+    }
+    let weak = ui.clone();
     tray.on_show_window(move || {
-        if let Some(ui) = ui.upgrade() {
+        if let Some(ui) = weak.upgrade() {
+            show_window(&ui);
+        }
+    });
+    let weak = ui.clone();
+    tray.on_show_about(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.set_tab(ABOUT_TAB);
             show_window(&ui);
         }
     });
@@ -698,6 +715,18 @@ fn create_tray(ui: &slint::Weak<MainWindow>) -> Result<Tray> {
         let _ = slint::quit_event_loop();
     });
     Ok(tray)
+}
+
+/// The tray offers the update the banner offers.
+fn sync_tray_update(ui: &MainWindow, tray: &Tray) {
+    let offer = if ui.get_update_banner() {
+        ui.get_update_version()
+    } else {
+        Default::default()
+    };
+    if tray.get_update_version() != offer {
+        tray.set_update_version(offer);
+    }
 }
 
 fn light_taskbar() -> bool {

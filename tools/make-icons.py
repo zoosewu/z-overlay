@@ -45,6 +45,10 @@ SMALL_CARDS = [
 SMALL_CARDS = [row.ljust(10, ".") for row in SMALL_CARDS]
 
 
+# Windows' accent blue, which reads on both light and dark taskbars.
+UPDATE_DOT = (0, 120, 212, 255)
+
+
 def cards_origin(size):
     rows, columns = len(SMALL_CARDS), len(SMALL_CARDS[0])
     return (size - columns) // 2, (size - rows) // 2
@@ -233,6 +237,24 @@ def draw_tray_icon(size, ink):
     return image
 
 
+def add_update_dot(image):
+    """The tray icon of an available update: a blue dot at the top right, cut
+    out of the glyph so it reads on any taskbar."""
+    size = image.width
+    scale = size // 16
+    centre, radius = 12.5 * scale, 3 * scale
+    hole = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(hole).ellipse(
+        (centre - radius - scale, 3.5 * scale - radius - scale,
+         centre + radius + scale - 1, 3.5 * scale + radius + scale - 1), fill=255)
+    image = image.copy()
+    image.paste((0, 0, 0, 0), (0, 0, size, size), hole)
+    ImageDraw.Draw(image).ellipse(
+        (centre - radius, 3.5 * scale - radius, centre + radius - 1, 3.5 * scale + radius - 1),
+        fill=UPDATE_DOT)
+    return image
+
+
 def app_icon(size):
     return draw_small_app_icon(size) if size < 24 else draw_app_icon(size)
 
@@ -248,7 +270,9 @@ def main():
 
     for name, ink in (("light", (26, 26, 26, 255)), ("dark", (255, 255, 255, 255))):
         for size in (16, 32):
-            draw_tray_icon(size, ink).save(out / f"tray-{name}-{size}.png")
+            icon = draw_tray_icon(size, ink)
+            icon.save(out / f"tray-{name}-{size}.png")
+            add_update_dot(icon).save(out / f"tray-{name}-{size}-update.png")
 
     print(f"wrote icons to {out}")
 

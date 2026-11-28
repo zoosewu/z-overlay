@@ -48,14 +48,16 @@ export component UpdateProgress inherits HorizontalLayout {
         color: root.phase == UpdatePhase.failed ? #e03030 : Palette.foreground;
         vertical-alignment: center;
         overflow: elide;
-        horizontal-stretch: 1;
+        // While downloading, the bar follows the text and takes the room.
+        horizontal-stretch: root.phase == UpdatePhase.downloading ? 0 : 1;
     }
 
     if root.phase == UpdatePhase.downloading: VerticalLayout {
         alignment: center;
+        horizontal-stretch: 1;
 
         ProgressIndicator {
-            width: 160px;
+            min-width: 160px;
             height: 6px;
             progress: root.progress;
         }
@@ -68,6 +70,13 @@ export component UpdateProgress inherits HorizontalLayout {
         vertical-alignment: center;
         horizontal-alignment: right;
     }
+}
+
+// The banner's close button: "Later" in UI.md, drawn as an ✕.
+export component LaterButton inherits Button {
+    icon: @image-url("../assets/close.svg");
+    colorize-icon: true;
+    accessible-label: @tr("Later");
 }
 
 // The button that goes with each phase of an update in progress.
@@ -266,7 +275,7 @@ export component About inherits VerticalLayout {
         }
 
         if root.phase == UpdatePhase.idle && root.status == UpdateStatus.latest: Text {
-            text: root.last-checked;
+            text: root.last-checked == "" ? "" : @tr("({})", root.last-checked);
             color: Palette.foreground;
             opacity: 0.6;
             vertical-alignment: center;

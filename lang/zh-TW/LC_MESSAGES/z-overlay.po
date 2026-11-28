@@ -356,3 +356,6 @@ msgstr "作者的其他專案"
 
 msgid "Shows text and image overlays on the application in front."
 msgstr "在前景的應用程式上顯示文字與圖片 overlay。"
+
+msgid "({})"
+msgstr "（{}）"
