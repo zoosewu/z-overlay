@@ -10,8 +10,8 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         winresource::WindowsResource::new()
             .set_icon("assets/z-overlay.ico")
-            .set("ProductName", "z-overlay")
-            .set("FileDescription", "z-overlay")
+            .set("ProductName", "Z Overlay")
+            .set("FileDescription", "Z Overlay")
             .set("CompanyName", "zoosewu")
             .set(
                 "LegalCopyright",

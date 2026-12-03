@@ -58,7 +58,7 @@ fn claim_instance(updated: bool) -> Result<Option<SingleInstance>> {
 
 fn show_error(text: &str) {
     let text = wide(text);
-    let title = wide("z-overlay");
+    let title = wide("Z Overlay");
     unsafe {
         MessageBoxW(
             null_mut(),

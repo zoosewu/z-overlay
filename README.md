@@ -1,8 +1,8 @@
-# z-overlay
+# Z Overlay
 
 A small, portable Windows 10/11 x64 utility that shows text and images over an application while that application is in the foreground. Overlays are click-through, can be grouped, and each group is shown and hidden with its own hotkey.
 
-z-overlay runs without administrator rights and does not inject into or hook other applications: overlays are ordinary topmost windows, and hotkeys are read without consuming the key. It covers windowed and borderless full-screen applications, not exclusive full-screen ones. The interface is available in English and Traditional Chinese and follows the Windows display language by default.
+Z Overlay runs without administrator rights and does not inject into or hook other applications: overlays are ordinary topmost windows, and hotkeys are read without consuming the key. It covers windowed and borderless full-screen applications, not exclusive full-screen ones. The interface is available in English and Traditional Chinese and follows the Windows display language by default.
 
 <a href="https://slint.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-dark.svg"><img alt="#MadeWithSlint" src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-light.svg" height="60"></picture></a>
 
@@ -28,11 +28,11 @@ Download `z-overlay.exe` from the [latest release](https://github.com/zoosewu/z-
 4. Select **Overlays…**, **Edit…** or **Remove** on the **Applications** tab to change an application later. Double-click an application to open its overlays.
 5. On the **Settings** tab, set the **Group hotkeys** for numbers 1 to 9 (Ctrl+1 to Ctrl+9 at first; they apply to every application), enable **Start with Windows** and optionally **Start minimized to the tray**, choose a **Language**, or **Open** the settings folder.
 
-Settings are saved immediately to `settings.json` beside `z-overlay.exe`, and added images are copied into the `images` folder beside it, so the folder can be moved or copied as a whole. The folder must be writable. Moving it while **Start with Windows** is on is fine: the startup entry is updated the next time z-overlay starts.
+Settings are saved immediately to `settings.json` beside `z-overlay.exe`, and added images are copied into the `images` folder beside it, so the folder can be moved or copied as a whole. The folder must be writable. Moving it while **Start with Windows** is on is fine: the startup entry is updated the next time Z Overlay starts.
 
-z-overlay looks for a newer release a minute after it starts and then once a day. A new minor or major version is offered in a banner at the top of the window: **Release notes**, **Skip this version** (no banner again until the next minor version), **Update** or **Later**. A patch version is only shown on the **About** tab, which also has **Check for updates**, **Check for updates automatically**, and links to the release notes, the source code and the issue tracker. **Update** downloads the new `z-overlay.exe` with its progress, verifies its signature and SHA-256 checksum, and swaps it in when you select **Restart now** or quit. Settings and images are kept. Nothing pops up, and a failed automatic check is simply retried later. A check reads one file from GitHub and sends no data about you.
+Z Overlay looks for a newer release a minute after it starts and then once a day. A new minor or major version is offered in a banner at the top of the window: **Release notes**, **Skip this version** (no banner again until the next minor version), **Update** or **Later**. A patch version is only shown on the **About** tab, which also has **Check for updates**, **Check for updates automatically**, and links to the release notes, the source code and the issue tracker. **Update** downloads the new `z-overlay.exe` with its progress, verifies its signature and SHA-256 checksum, and swaps it in when you select **Restart now** or quit. Settings and images are kept. Nothing pops up, and a failed automatic check is simply retried later. A check reads one file from GitHub and sends no data about you.
 
-The tray icon remains visible while z-overlay is running. Minimize or close the window to hide it; left-click the tray icon to restore it, or right-click and choose **Exit** to quit. Only one instance can run at a time; launching it again restores the existing window.
+The tray icon remains visible while Z Overlay is running. Minimize or close the window to hide it; left-click the tray icon to restore it, or right-click and choose **Exit** to quit. Only one instance can run at a time; launching it again restores the existing window.
 
 ## Build
 
