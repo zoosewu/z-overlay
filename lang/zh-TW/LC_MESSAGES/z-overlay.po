@@ -351,6 +351,9 @@ msgstr "回報問題"
 msgid "License: {}"
 msgstr "授權 {}"
 
+msgid "See all"
+msgstr "查看全部"
+
 msgid "More by the author"
 msgstr "作者的其他專案"
 

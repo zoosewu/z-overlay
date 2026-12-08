@@ -204,70 +204,7 @@ export component MainWindow inherits Window {
         padding: 12px;
         spacing: 8px;
 
-        if root.update-banner || root.update-phase != UpdatePhase.idle: Rectangle {
-            background: Palette.alternate-background;
-            border-color: root.update-phase == UpdatePhase.failed ? #e03030 : Palette.accent-background;
-            border-width: 1px;
-            border-radius: 4px;
-            height: banner-layout.preferred-height;
-
-            banner-layout := HorizontalLayout {
-                padding: 8px;
-                padding-left: 12px;
-                spacing: 8px;
-
-                UpdateProgress {
-                    phase: root.update-phase;
-                    version: root.update-version;
-                    progress: root.update-progress;
-                    reason: root.update-reason();
-                    horizontal-stretch: 1;
-                }
-
-                if root.update-phase == UpdatePhase.idle: Button {
-                    text: @tr("Release notes");
-                    clicked => {
-                        root.update-notes();
-                    }
-                }
-
-                if root.update-phase == UpdatePhase.idle: Button {
-                    text: @tr("Skip this version");
-                    clicked => {
-                        root.update-skip();
-                    }
-                }
-
-                if root.update-phase == UpdatePhase.idle: Button {
-                    text: @tr("Update");
-                    primary: true;
-                    clicked => {
-                        root.update-install();
-                    }
-                }
-
-                if root.update-phase != UpdatePhase.idle: UpdateActions {
-                    phase: root.update-phase;
-                    cancel => {
-                        root.update-cancel();
-                    }
-                    restart => {
-                        root.update-restart();
-                    }
-                    manual => {
-                        root.update-manual();
-                    }
-                }
-
-                if root.update-phase == UpdatePhase.idle || root.update-phase == UpdatePhase.failed: LaterButton {
-                    clicked => {
-                        root.update-later();
-                    }
-                }
-            }
-        }
-
-        TabWidget {
+        tabs := TabWidget {
             current-index <=> root.tab;
             vertical-stretch: 1;
 
@@ -561,6 +498,76 @@ export component MainWindow inherits Window {
             text: root.active-name == "" ? @tr("No managed application in front") : @tr("Showing overlays for {}", root.active-name);
             color: Palette.foreground;
             overflow: elide;
+        }
+    }
+
+    // Floats over the bottom right of the tabs so nothing else moves.
+    if root.update-banner || root.update-phase != UpdatePhase.idle: Rectangle {
+        width: min(banner-layout.preferred-width, tabs.width - 32px);
+        height: banner-layout.preferred-height;
+        x: tabs.x + tabs.width - self.width - 16px;
+        y: tabs.y + tabs.height - self.height - 16px;
+        background: Palette.alternate-background;
+        drop-shadow-blur: 12px;
+        drop-shadow-offset-y: 2px;
+        drop-shadow-color: #00000060;
+        border-color: root.update-phase == UpdatePhase.failed ? #e03030 : Palette.accent-background;
+        border-width: 1px;
+        border-radius: 4px;
+
+        banner-layout := HorizontalLayout {
+            padding: 8px;
+            padding-left: 12px;
+            spacing: 8px;
+
+            UpdateProgress {
+                phase: root.update-phase;
+                version: root.update-version;
+                progress: root.update-progress;
+                reason: root.update-reason();
+                horizontal-stretch: 1;
+            }
+
+            if root.update-phase == UpdatePhase.idle: Button {
+                text: @tr("Release notes");
+                clicked => {
+                    root.update-notes();
+                }
+            }
+
+            if root.update-phase == UpdatePhase.idle: Button {
+                text: @tr("Skip this version");
+                clicked => {
+                    root.update-skip();
+                }
+            }
+
+            if root.update-phase == UpdatePhase.idle: Button {
+                text: @tr("Update");
+                primary: true;
+                clicked => {
+                    root.update-install();
+                }
+            }
+
+            if root.update-phase != UpdatePhase.idle: UpdateActions {
+                phase: root.update-phase;
+                cancel => {
+                    root.update-cancel();
+                }
+                restart => {
+                    root.update-restart();
+                }
+                manual => {
+                    root.update-manual();
+                }
+            }
+
+            if root.update-phase == UpdatePhase.idle || root.update-phase == UpdatePhase.failed: LaterButton {
+                clicked => {
+                    root.update-later();
+                }
+            }
         }
     }
 

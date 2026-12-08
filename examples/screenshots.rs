@@ -309,6 +309,7 @@ fn about(ui: &MainWindow, words: &Words) -> bool {
             ProjectCard {
                 name: project.name.into(),
                 tagline: project.tagline.into(),
+                platforms: project.platforms.into(),
                 cover,
             }
         })

@@ -30,6 +30,8 @@ export struct ProjectCard {
     name: string,
     tagline: string,
     cover: image,
+    // Where it runs, such as "Windows · macOS".
+    platforms: string,
 }
 
 // The message of an update in progress, or the offer while idle.
@@ -167,13 +169,20 @@ component Card inherits Rectangle {
                 overflow: elide;
             }
 
+            // Shown in full: it wraps rather than being cut short.
             Text {
                 text: root.project.tagline;
                 color: Palette.foreground;
                 opacity: 0.75;
                 wrap: word-wrap;
-                overflow: elide;
-                vertical-stretch: 1;
+            }
+
+            if root.project.platforms != "": Text {
+                text: root.project.platforms;
+                color: Palette.foreground;
+                opacity: 0.6;
+                font-size: 12px;
+                wrap: word-wrap;
             }
         }
     }
@@ -386,10 +395,24 @@ export component About inherits VerticalLayout {
         background: Palette.border;
     }
 
-    if root.projects.length > 0: Text {
-        text: @tr("More by the author");
-        color: Palette.foreground;
-        font-weight: 600;
+    if root.projects.length > 0: HorizontalLayout {
+        spacing: 8px;
+        vertical-stretch: 0;
+
+        Text {
+            text: @tr("More by the author");
+            color: Palette.foreground;
+            font-weight: 600;
+            horizontal-stretch: 1;
+        }
+
+        Link {
+            text: @tr("See all") + " →";
+            link: "all-projects";
+            open(link) => {
+                root.open-link(link);
+            }
+        }
     }
 
     if root.projects.length > 0: ListView {

@@ -38,4 +38,4 @@ The page in z-overlay's window that lists a managed application's overlays and g
 
 ## Update
 
-A newer release, as named by the latest release's `latest.json` on GitHub. A new minor or major version is offered in the banner at the top of the window unless its minor line was skipped; a patch version only on the About tab. Installing it downloads and verifies the signed executable as `z-overlay.exe.new`, which replaces `z-overlay.exe` on restart or exit; the previous one is kept as `z-overlay.exe.old` until the next start removes it.
+A newer release, as named by the latest release's `latest.json` on GitHub. A new minor or major version is offered in the banner floating at the bottom right of the window unless its minor line was skipped; a patch version only on the About tab. Installing it downloads and verifies the signed executable as `z-overlay.exe.new`, which replaces `z-overlay.exe` on restart or exit; the previous one is kept as `z-overlay.exe.old` until the next start removes it.

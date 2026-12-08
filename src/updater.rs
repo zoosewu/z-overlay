@@ -16,7 +16,7 @@ use windows_sys::Win32::Foundation::{FILETIME, SYSTEMTIME};
 use windows_sys::Win32::System::SystemInformation::GetLocalTime;
 use windows_sys::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
 use z_overlay::net::{self, Fetched};
-use z_overlay::projects::{PROJECTS_URL, Project, parse_projects};
+use z_overlay::projects::{ALL_PROJECTS_URL, PROJECTS_URL, Project, parse_projects};
 use z_overlay::system::open;
 use z_overlay::update::{
     REPOSITORY, Unavailable, current_version, install_pending, installable, old_executable,
@@ -156,6 +156,7 @@ pub fn connect(ui: &MainWindow, state: &Shared) {
             "releases" => release_page_url(REPOSITORY, None),
             "issues" => format!("https://github.com/{REPOSITORY}/issues"),
             "license" => format!("https://github.com/{REPOSITORY}/blob/main/LICENSE"),
+            "all-projects" => ALL_PROJECTS_URL.to_string(),
             _ => format!("https://github.com/{REPOSITORY}"),
         };
         let _ = open(&page);
@@ -242,6 +243,7 @@ fn handle(ui: &MainWindow, state: &mut State, event: Event) {
                 .map(|(project, cover)| ProjectCard {
                     name: project.name.into(),
                     tagline: project.tagline.into(),
+                    platforms: project.platforms.into(),
                     cover: cover.map(Image::from_rgba8).unwrap_or_default(),
                 })
                 .collect();
