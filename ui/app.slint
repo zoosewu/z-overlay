@@ -5,7 +5,6 @@ import {
     LineEdit,
     ListView,
     Palette,
-    StandardListView,
     TabWidget,
 } from "std-widgets.slint";
 import { Tray } from "tray.slint";
@@ -30,6 +29,12 @@ export enum PromptKind {
     identity-duplicate,
     confirm-edit,
     confirm-remove,
+}
+
+export struct RunningApp {
+    name: string,
+    file: string,
+    icon: image,
 }
 
 export struct ManagedEntry {
@@ -88,8 +93,11 @@ export component MainWindow inherits Window {
     in property <bool> app-dialog-editing;
     in-out property <string> app-dialog-name;
     in-out property <string> app-dialog-identity;
-    in property <[StandardListViewItem]> running-apps;
+    in property <[RunningApp]> running-apps;
+    // How many applications are running before the search narrows them.
+    in property <int> running-total;
     in-out property <int> running-current: -1;
+    in-out property <string> running-search;
 
     in-out property <PromptKind> prompt: PromptKind.closed;
     in property <string> prompt-detail;
@@ -99,6 +107,7 @@ export component MainWindow inherits Window {
     callback overlays-clicked(row: int);
     callback remove-clicked(row: int);
     callback running-selected(index: int);
+    callback running-search-edited(text: string);
     callback refresh-running();
     callback app-dialog-saved();
     callback prompt-accepted(kind: PromptKind);
@@ -573,8 +582,25 @@ export component MainWindow inherits Window {
 
     if root.overlay-editor-open: OverlayEditor { }
 
-    if root.app-dialog-open: Rectangle {
+    property <length> running-row-height: 44px;
+
+    if root.app-dialog-open: app-dialog := Rectangle {
         background: #00000080;
+
+        function select-running(index: int) {
+            if index < 0 || index >= root.running-apps.length {
+                return;
+            }
+            root.running-current = index;
+            root.running-selected(index);
+            // Scroll just enough to keep the selected row in view.
+            let top = index * root.running-row-height;
+            if top < -running-list.viewport-y {
+                running-list.viewport-y = -top;
+            } else if top + root.running-row-height > -running-list.viewport-y + running-list.visible-height {
+                running-list.viewport-y = -(top + root.running-row-height - running-list.visible-height);
+            }
+        }
 
         TouchArea {
             scroll-event(event) => {
@@ -607,15 +633,38 @@ export component MainWindow inherits Window {
                     spacing: 6px;
                     vertical-stretch: 1;
 
+                    Text {
+                        text: @tr("Running applications");
+                        color: Palette.foreground;
+                    }
+
                     HorizontalLayout {
                         spacing: 8px;
 
-                        Text {
-                            text: @tr("Running applications (window title — application path)");
-                            color: Palette.foreground;
-                            vertical-alignment: center;
-                            overflow: elide;
+                        LineEdit {
                             horizontal-stretch: 1;
+                            placeholder-text: @tr("Search by name or file");
+                            text <=> root.running-search;
+                            edited(text) => {
+                                root.running-search-edited(text);
+                            }
+                            // Arrow keys move through the list while typing; Enter takes the top match.
+                            key-pressed(event) => {
+                                if event.text == Key.DownArrow {
+                                    app-dialog.select-running(min(root.running-current + 1, root.running-apps.length - 1));
+                                    return accept;
+                                }
+                                if event.text == Key.UpArrow {
+                                    app-dialog.select-running(max(root.running-current - 1, 0));
+                                    return accept;
+                                }
+                                return reject;
+                            }
+                            accepted => {
+                                if root.running-current < 0 {
+                                    app-dialog.select-running(0);
+                                }
+                            }
                         }
 
                         Button {
@@ -626,28 +675,79 @@ export component MainWindow inherits Window {
                         }
                     }
 
-                    StandardListView {
-                        min-height: 96px;
+                    Rectangle {
+                        min-height: 3 * root.running-row-height + 2px;
                         vertical-stretch: 1;
-                        model: root.running-apps;
-                        current-item <=> root.running-current;
-                        current-item-changed(index) => {
-                            root.running-selected(index);
+                        border-color: Palette.border;
+                        border-width: 1px;
+                        border-radius: 4px;
+
+                        running-list := ListView {
+                            x: 1px;
+                            y: 1px;
+                            width: parent.width - 2px;
+                            height: parent.height - 2px;
+
+                            for app[index] in root.running-apps: Rectangle {
+                                height: root.running-row-height;
+                                background: index == root.running-current ? Palette.selection-background : transparent;
+
+                                TouchArea {
+                                    clicked => {
+                                        app-dialog.select-running(index);
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    padding-left: 11px;
+                                    padding-right: 11px;
+                                    spacing: 10px;
+
+                                    Rectangle {
+                                        width: 24px;
+                                        height: 24px;
+                                        y: (parent.height - self.height) / 2;
+                                        border-radius: 4px;
+                                        background: app.icon.width > 0 ? transparent : Palette.foreground.with-alpha(0.10);
+
+                                        Image {
+                                            width: 100%;
+                                            height: 100%;
+                                            source: app.icon;
+                                        }
+                                    }
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        spacing: 1px;
+
+                                        Text {
+                                            text: app.name;
+                                            color: index == root.running-current ? Palette.selection-foreground : Palette.foreground;
+                                            overflow: elide;
+                                        }
+
+                                        Text {
+                                            text: app.file;
+                                            color: index == root.running-current ? Palette.selection-foreground : Palette.foreground;
+                                            opacity: 0.7;
+                                            font-size: 12px;
+                                            overflow: elide;
+                                        }
+                                    }
+                                }
+                            }
                         }
-                    }
-                }
 
-                VerticalLayout {
-                    spacing: 6px;
-                    vertical-stretch: 0;
-
-                    Text {
-                        text: @tr("Display name (optional)");
-                        color: Palette.foreground;
-                    }
-
-                    LineEdit {
-                        text <=> root.app-dialog-name;
+                        if root.running-apps.length == 0: Text {
+                            x: 12px;
+                            width: parent.width - 24px;
+                            text: root.running-total == 0 ? @tr("No applications with an open window. Enter the executable below.") : @tr("No running application matches. Enter the executable below.");
+                            color: Palette.foreground;
+                            opacity: 0.7;
+                            wrap: word-wrap;
+                            horizontal-alignment: center;
+                        }
                     }
                 }
 
@@ -662,6 +762,20 @@ export component MainWindow inherits Window {
 
                     LineEdit {
                         text <=> root.app-dialog-identity;
+                    }
+                }
+
+                VerticalLayout {
+                    spacing: 6px;
+                    vertical-stretch: 0;
+
+                    Text {
+                        text: @tr("Display name (optional)");
+                        color: Palette.foreground;
+                    }
+
+                    LineEdit {
+                        text <=> root.app-dialog-name;
                     }
                 }
 

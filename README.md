@@ -17,7 +17,7 @@ Download `z-overlay.exe` from the [latest release](https://github.com/zoosewu/z-
 ## Use
 
 1. Launch `z-overlay.exe`.
-2. On the **Applications** tab, select **Add…** and pick a running application or enter its path or executable name. Optionally enter a display name. Select **Save** to open its overlays.
+2. On the **Applications** tab, select **Add…** and pick a running application, or enter its path or executable name. Running applications are listed by product name with their icon and executable; type in the search box to filter them by name or file, use the arrow keys to move through the matches and press Enter to take the first one. Picking an application fills in its product name as the display name unless you have typed your own. Select **Save** to open its overlays.
 3. In the overlay editor, the list on the left holds the overlays: first those in no group, then each group with its overlays. The preview on the right shows how they sit in a window of the chosen size.
    - **+ Text** or **+ Image…** (PNG, JPEG, WebP or SVG). [`samples/crosshair.svg`](samples/crosshair.svg) is a crosshair whose length, thickness, centre gap and colour are set at the top of the file.
    - Each overlay's row has a check box to turn it on or off, **Copy** and **Delete**. Drag a row to move the overlay into another group or change its order.

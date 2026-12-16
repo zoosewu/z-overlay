@@ -105,8 +105,17 @@ msgstr "編輯應用程式"
 msgid "Add application"
 msgstr "新增應用程式"
 
-msgid "Running applications (window title — application path)"
-msgstr "執行中的應用程式（視窗標題 — 應用程式路徑）"
+msgid "Running applications"
+msgstr "執行中的應用程式"
+
+msgid "Search by name or file"
+msgstr "以名稱或檔名搜尋"
+
+msgid "No applications with an open window. Enter the executable below."
+msgstr "沒有開著視窗的應用程式，請在下方輸入執行檔。"
+
+msgid "No running application matches. Enter the executable below."
+msgstr "沒有符合的執行中應用程式，請在下方輸入執行檔。"
 
 msgid "Refresh"
 msgstr "重新整理"
