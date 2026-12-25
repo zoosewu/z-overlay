@@ -105,11 +105,8 @@ msgstr "編輯應用程式"
 msgid "Add application"
 msgstr "新增應用程式"
 
-msgid "Running applications"
-msgstr "執行中的應用程式"
-
-msgid "Search by name or file"
-msgstr "以名稱或檔名搜尋"
+msgid "Search running applications"
+msgstr "搜尋執行中的應用程式"
 
 msgid "No applications with an open window. Enter the executable below."
 msgstr "沒有開著視窗的應用程式，請在下方輸入執行檔。"
@@ -120,8 +117,14 @@ msgstr "沒有符合的執行中應用程式，請在下方輸入執行檔。"
 msgid "Refresh"
 msgstr "重新整理"
 
-msgid "Display name (optional)"
-msgstr "顯示名稱（選填）"
+msgid "Executable"
+msgstr "執行檔"
+
+msgid "Display name"
+msgstr "顯示名稱"
+
+msgid "Optional"
+msgstr "選填"
 
 msgid "Application path or executable name"
 msgstr "應用程式路徑或執行檔名稱"
