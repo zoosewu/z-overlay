@@ -207,7 +207,9 @@ pub fn product_name(path: &Path) -> Option<String> {
                 if let Some(value) = query(&key, false) {
                     let name = wide_array_to_string(value);
                     let name = name.trim();
-                    if !name.is_empty() && !name.starts_with("Microsoft® Windows") {
+                    // Some Windows files, charmap.exe among them, spell the sign "Â®".
+                    let windows = name.replace('Â', "").starts_with("Microsoft® Windows");
+                    if !name.is_empty() && !windows {
                         return Some(name.into());
                     }
                 }
