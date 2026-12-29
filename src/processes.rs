@@ -34,10 +34,7 @@ pub struct ProcessChoice {
 
 impl ProcessChoice {
     pub fn identity(&self) -> String {
-        self.path
-            .as_ref()
-            .map(|path| path.to_string_lossy().into_owned())
-            .unwrap_or_else(|| self.name.clone())
+        identity(self.path.as_deref(), &self.name)
     }
 
     pub fn window_title(&self) -> &str {
@@ -63,6 +60,18 @@ pub struct IconPixels {
 pub struct ProcessIdentity {
     pub name: String,
     pub path: Option<PathBuf>,
+}
+
+impl ProcessIdentity {
+    /// What a managed application stores to recognise this process.
+    pub fn identity(&self) -> String {
+        identity(self.path.as_deref(), &self.name)
+    }
+}
+
+fn identity(path: Option<&Path>, name: &str) -> String {
+    path.map(|path| path.to_string_lossy().into_owned())
+        .unwrap_or_else(|| name.to_string())
 }
 
 pub unsafe fn enumerate_processes() -> Result<Vec<ProcessChoice>> {

@@ -28,6 +28,10 @@ A set of a managed application's overlays shown and hidden together by the group
 
 A key, optionally with Ctrl, Alt and Shift, that toggles a group while its managed application is in the foreground. z-overlay reads key state without hooking or consuming the key, so the application still receives it.
 
+## Window picker
+
+Choosing a managed application by dragging from the add/edit dialog onto one of its windows. It takes the top-level window under the pointer, because that is what comes to the foreground; the desktop, the taskbar and z-overlay itself cannot be picked.
+
 ## Portable folder
 
 The folder containing `z-overlay.exe`. It holds `settings.json` and the `images/` folder that imported images are copied into, plus a disposable `cache/` with the author's other projects for the About tab, so the whole folder can be moved or copied as one.

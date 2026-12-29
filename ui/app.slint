@@ -109,6 +109,7 @@ export component MainWindow inherits Window {
     callback running-selected(index: int);
     callback running-search-edited(text: string);
     callback refresh-running();
+    callback pick-started();
     callback app-dialog-saved();
     callback prompt-accepted(kind: PromptKind);
     callback prompt-canceled(kind: PromptKind);
@@ -588,19 +589,38 @@ export component MainWindow inherits Window {
     if root.app-dialog-open: app-dialog := Rectangle {
         background: #00000080;
 
+        // Watched so that the selected row is shown however it was selected.
+        property <int> current: root.running-current;
+        property <[RunningApp]> apps: root.running-apps;
+        changed current => {
+            self.reveal-current();
+        }
+        changed apps => {
+            self.reveal-current();
+        }
+
+        // Scrolls just enough to keep the selected row in view.
+        function reveal-current() {
+            if root.running-current < 0 {
+                return;
+            }
+            let top = root.running-current * root.running-row-height;
+            if top < -running-list.viewport-y {
+                running-list.viewport-y = -top;
+            } else if top + root.running-row-height > -running-list.viewport-y + running-list.visible-height {
+                // Whole rows: ListView moves a long jump to a row boundary, which would
+                // otherwise cut the selected row off at the bottom.
+                let rows = floor(running-list.visible-height / root.running-row-height);
+                running-list.viewport-y = -(root.running-current - rows + 1) * root.running-row-height;
+            }
+        }
+
         function select-running(index: int) {
             if index < 0 || index >= root.running-apps.length {
                 return;
             }
             root.running-current = index;
             root.running-selected(index);
-            // Scroll just enough to keep the selected row in view.
-            let top = index * root.running-row-height;
-            if top < -running-list.viewport-y {
-                running-list.viewport-y = -top;
-            } else if top + root.running-row-height > -running-list.viewport-y + running-list.visible-height {
-                running-list.viewport-y = -(top + root.running-row-height - running-list.visible-height);
-            }
         }
 
         TouchArea {
@@ -659,6 +679,18 @@ export component MainWindow inherits Window {
                             accepted => {
                                 if root.running-current < 0 {
                                     app-dialog.select-running(0);
+                                }
+                            }
+                        }
+
+                        // Held rather than clicked: the drag ends over the target window.
+                        Button {
+                            text: @tr("Drag to pick");
+                            icon: @image-url("../assets/crosshair.svg");
+                            colorize-icon: true;
+                            changed pressed => {
+                                if self.pressed {
+                                    root.pick-started();
                                 }
                             }
                         }

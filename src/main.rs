@@ -5,6 +5,7 @@ mod app;
 mod editor;
 mod host;
 mod keys;
+mod picker;
 mod processes;
 mod updater;
 

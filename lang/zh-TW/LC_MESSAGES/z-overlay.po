@@ -108,6 +108,9 @@ msgstr "新增應用程式"
 msgid "Search running applications"
 msgstr "搜尋執行中的應用程式"
 
+msgid "Drag to pick"
+msgstr "拖曳選取"
+
 msgid "No applications with an open window. Enter the executable below."
 msgstr "沒有開著視窗的應用程式，請在下方輸入執行檔。"
 
