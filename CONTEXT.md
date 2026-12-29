@@ -30,7 +30,7 @@ A key, optionally with Ctrl, Alt and Shift, that toggles a group while its manag
 
 ## Portable folder
 
-The folder containing `z-overlay.exe`. It holds `settings.json` and the `images/` folder that imported images are copied into, so the whole folder can be moved or copied as one.
+The folder containing `z-overlay.exe`. It holds `settings.json` and the `images/` folder that imported images are copied into, plus a disposable `cache/` with the author's other projects for the About tab, so the whole folder can be moved or copied as one.
 
 ## Overlay editor
 

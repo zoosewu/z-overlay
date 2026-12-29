@@ -37,7 +37,7 @@ const FILE_CHECK_INTERVAL: Duration = Duration::from_secs(1);
 const TRAY_RETRY_INTERVAL: Duration = Duration::from_secs(1);
 const TRAY_THEME_INTERVAL: Duration = Duration::from_secs(3);
 /// The index of the About tab in the main window.
-const ABOUT_TAB: i32 = 2;
+pub const ABOUT_TAB: i32 = 2;
 const PERSONALIZE_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 
 pub struct State {

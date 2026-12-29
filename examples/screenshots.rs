@@ -297,7 +297,7 @@ fn about(ui: &MainWindow, words: &Words) -> bool {
                 })
                 .map(|cover| {
                     let cover = cover
-                        .resize_to_fill(256, 160, image::imageops::FilterType::Triangle)
+                        .resize_to_fill(192, 120, image::imageops::FilterType::Triangle)
                         .to_rgba8();
                     Image::from_rgba8(SharedPixelBuffer::clone_from_slice(
                         cover.as_raw(),

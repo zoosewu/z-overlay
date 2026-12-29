@@ -3,9 +3,9 @@
 //! Network work runs on background threads that report back through a
 //! channel, which the app's tick drains on the UI thread.
 
-use crate::app::{Shared, State, save_settings};
+use crate::app::{ABOUT_TAB, Shared, State, save_settings};
 use crate::{MainWindow, ProjectCard, UpdateFailure, UpdatePhase, UpdateStatus};
-use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
+use slint::{ComponentHandle, Image, ModelRc, SharedPixelBuffer, VecModel};
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -16,7 +16,7 @@ use windows_sys::Win32::Foundation::{FILETIME, SYSTEMTIME};
 use windows_sys::Win32::System::SystemInformation::GetLocalTime;
 use windows_sys::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
 use z_overlay::net::{self, Fetched};
-use z_overlay::projects::{ALL_PROJECTS_URL, PROJECTS_URL, Project, parse_projects};
+use z_overlay::projects::{ALL_PROJECTS_URL, ProjectCache};
 use z_overlay::system::open;
 use z_overlay::update::{
     REPOSITORY, Unavailable, current_version, install_pending, installable, old_executable,
@@ -31,9 +31,10 @@ const FIRST_CHECK_DELAY: Duration = Duration::from_secs(60);
 const DUE_INTERVAL: Duration = Duration::from_secs(60);
 const MAX_MANIFEST: u64 = 1024 * 1024;
 const MAX_DOWNLOAD: u64 = 64 * 1024 * 1024;
-const MAX_COVER: u64 = 8 * 1024 * 1024;
 /// Covers are shrunk to twice the size they are shown at.
-const COVER_SIZE: (u32, u32) = (256, 160);
+const COVER_SIZE: (u32, u32) = (192, 120);
+/// Beside the settings; everything in it can be loaded again.
+const CACHE_DIR_NAME: &str = "cache";
 
 /// What a background thread found.
 enum Event {
@@ -47,8 +48,10 @@ enum Event {
     Downloaded(Result<Option<Version>, Failure>),
     /// The release has nothing for this platform: send the user to its page.
     NoDownload(Option<Version>),
-    Projects(Vec<(Project, Option<SharedPixelBuffer<Rgba8Pixel>>)>),
-    ProjectsFailed,
+    /// The cached project list or covers may have changed.
+    Projects {
+        done: bool,
+    },
 }
 
 #[derive(Debug)]
@@ -77,7 +80,7 @@ pub struct Updater {
     /// The version being downloaded or waiting to be installed.
     pending: Option<Version>,
     cancel: Arc<AtomicBool>,
-    projects_requested: bool,
+    loading_projects: bool,
     project_links: Vec<String>,
 }
 
@@ -94,7 +97,7 @@ impl Default for Updater {
             phase: UpdatePhase::Idle,
             pending: None,
             cancel: Arc::default(),
-            projects_requested: false,
+            loading_projects: false,
             project_links: Vec::new(),
         }
     }
@@ -141,7 +144,7 @@ pub fn connect(ui: &MainWindow, state: &Shared) {
     }));
     ui.on_update_restart(handler(restart));
     ui.on_check_updates(handler(|ui, state| check(ui, state, true)));
-    ui.on_about_opened(handler(load_projects));
+    ui.on_about_opened(handler(open_projects));
     let weak = ui.as_weak();
     let shared = Rc::clone(state);
     ui.on_auto_check_toggled(move |enabled| {
@@ -206,6 +209,10 @@ fn handle(ui: &MainWindow, state: &mut State, event: Event) {
                         }
                     }
                     save_settings(ui, state);
+                    if !manual {
+                        // So About has the projects ready when it is first opened.
+                        update_projects(state, true);
+                    }
                 }
                 // Automatic checks fail quietly and try again later.
                 Err(_) => updater.check_failed = manual,
@@ -236,23 +243,11 @@ fn handle(ui: &MainWindow, state: &mut State, event: Event) {
             updater.phase = UpdatePhase::Idle;
             let _ = open(&release_page_url(REPOSITORY, version));
         }
-        Event::Projects(projects) => {
-            updater.project_links = projects.iter().map(|(p, _)| p.repo.clone()).collect();
-            let cards: Vec<ProjectCard> = projects
-                .into_iter()
-                .map(|(project, cover)| ProjectCard {
-                    name: project.name.into(),
-                    tagline: project.tagline.into(),
-                    platforms: project.platforms.into(),
-                    cover: cover.map(Image::from_rgba8).unwrap_or_default(),
-                })
-                .collect();
-            ui.set_other_projects(ModelRc::new(VecModel::from(cards)));
-            return;
-        }
-        // The section stays hidden; opening About again tries again.
-        Event::ProjectsFailed => {
-            updater.projects_requested = false;
+        Event::Projects { done } => {
+            updater.loading_projects = !done;
+            if ui.get_tab() == ABOUT_TAB {
+                show_projects(ui, state);
+            }
             return;
         }
     }
@@ -423,63 +418,95 @@ fn remove_when_free(path: &Path) {
     }
 }
 
-fn load_projects(_: &MainWindow, state: &mut State) {
-    if state.updater.projects_requested {
+/// Shows the author's other projects as last loaded, and loads them again in
+/// the background when that is more than a day old.
+fn open_projects(ui: &MainWindow, state: &mut State) {
+    show_projects(ui, state);
+    let cache = project_cache(state);
+    if cache.is_stale() || cache.lacks_covers(project_locale(state)) {
+        update_projects(state, cache.is_stale());
+    }
+}
+
+/// Fills the section from the cache; without one it stays hidden.
+fn show_projects(ui: &MainWindow, state: &mut State) {
+    let cache = project_cache(state);
+    let projects = cache.projects(project_locale(state)).unwrap_or_default();
+    state.updater.project_links = projects.iter().map(|p| p.repo.clone()).collect();
+    let cards: Vec<ProjectCard> = projects
+        .into_iter()
+        .map(|project| ProjectCard {
+            // A missing cover leaves an empty frame, not a missing project.
+            cover: project
+                .cover
+                .and_then(|url| decode_cover(&cache.cover(&url)?))
+                .unwrap_or_default(),
+            name: project.name.into(),
+            tagline: project.tagline.into(),
+            platforms: project.platforms.into(),
+        })
+        .collect();
+    ui.set_other_projects(ModelRc::new(VecModel::from(cards)));
+}
+
+/// Brings the cache up to date on a background thread. A failure keeps what
+/// there is; the next check or visit to About tries again.
+fn update_projects(state: &mut State, list: bool) {
+    if state.updater.loading_projects {
         return;
     }
-    state.updater.projects_requested = true;
-    let translation = state
-        .settings
-        .language
-        .translation(sys_locale::get_locale().as_deref());
-    let locale = if translation.is_empty() {
-        "en"
-    } else {
-        "zh-TW"
-    };
+    state.updater.loading_projects = true;
+    let cache = project_cache(state);
+    let locale = project_locale(state);
     let sender = state.updater.sender.clone();
     std::thread::spawn(move || {
-        let event = match fetch_projects(locale) {
-            Ok(projects) => Event::Projects(projects),
-            Err(_) => Event::ProjectsFailed,
-        };
-        let _ = sender.send(event);
+        if !list || cache.update_list(fetch).is_ok() {
+            let _ = sender.send(Event::Projects { done: false });
+            cache.update_covers(locale, fetch);
+        }
+        let _ = sender.send(Event::Projects { done: true });
     });
 }
 
-type Covered = Vec<(Project, Option<SharedPixelBuffer<Rgba8Pixel>>)>;
-
-fn fetch_projects(locale: &str) -> z_overlay::Result<Covered> {
-    let Fetched::Body(body) = net::get(PROJECTS_URL, MAX_MANIFEST)? else {
-        return Err("the project list was not found".into());
-    };
-    let projects = parse_projects(&String::from_utf8(body)?, locale)?;
-    Ok(projects
-        .into_iter()
-        .map(|project| {
-            // A missing cover leaves an empty frame, not a missing project.
-            let cover = project.cover.as_deref().and_then(|url| cover(url).ok());
-            (project, cover)
-        })
-        .collect())
+fn project_cache(state: &State) -> ProjectCache {
+    ProjectCache::new(state.base_dir.join(CACHE_DIR_NAME))
 }
 
-fn cover(url: &str) -> z_overlay::Result<SharedPixelBuffer<Rgba8Pixel>> {
-    let Fetched::Body(body) = net::get(url, MAX_COVER)? else {
-        return Err("the cover was not found".into());
-    };
-    let image = image::load_from_memory(&body)?
+fn project_locale(state: &State) -> &'static str {
+    let system = sys_locale::get_locale();
+    if state
+        .settings
+        .language
+        .translation(system.as_deref())
+        .is_empty()
+    {
+        "en"
+    } else {
+        "zh-TW"
+    }
+}
+
+fn fetch(url: &str) -> z_overlay::Result<Vec<u8>> {
+    match net::get(url, MAX_MANIFEST)? {
+        Fetched::Body(body) => Ok(body),
+        Fetched::NotFound => Err(format!("{url} was not found").into()),
+    }
+}
+
+fn decode_cover(data: &[u8]) -> Option<Image> {
+    let cover = image::load_from_memory(data)
+        .ok()?
         .resize_to_fill(
             COVER_SIZE.0,
             COVER_SIZE.1,
             image::imageops::FilterType::Triangle,
         )
         .to_rgba8();
-    Ok(SharedPixelBuffer::clone_from_slice(
-        image.as_raw(),
-        image.width(),
-        image.height(),
-    ))
+    Some(Image::from_rgba8(SharedPixelBuffer::clone_from_slice(
+        cover.as_raw(),
+        cover.width(),
+        cover.height(),
+    )))
 }
 
 fn now() -> u64 {

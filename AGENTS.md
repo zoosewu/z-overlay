@@ -32,7 +32,7 @@ git push origin v0.2.0
 
 The tag is the version: `.github/workflows/release.yml` writes it into `Cargo.toml` before it builds, runs the same checks and uploads `z-overlay.exe`; zoo-release's shared workflow then signs it and publishes the release with `.sha256`, `latest.json` and notes from the commits, followed by `.github/release-notes.md`. `Cargo.toml` may keep the previous version in between; optionally commit the new one as `chore(release): vX.Y.Z`. A minor or major version shows the update banner in installed copies; a patch version only shows on the About tab. `v0.2.0-test.1` builds a prerelease that installed copies ignore.
 
-## 發布、更新與授權（zoo-release: v1）
+## 發布、更新與授權（zoo-release: v2）
 
 發布流程、更新機制、相關 UI 與授權依 https://github.com/zoosewu/zoo-release 的規範：
 - commit 使用慣例式提交；推 tag `vX.Y.Z` 發布（docs/RELEASE.md）

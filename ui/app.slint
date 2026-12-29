@@ -44,7 +44,7 @@ export struct ManagedEntry {
 }
 
 export component MainWindow inherits Window {
-    // Loads the author's other projects the first time About is shown.
+    // Shows the author's other projects, and updates them when they are old.
     changed tab => {
         if self.tab == 2 {
             self.about-opened();
